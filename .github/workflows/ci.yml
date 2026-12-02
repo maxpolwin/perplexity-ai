@@ -31,7 +31,7 @@ jobs:
 
   ios:
     name: iOS build + unit tests
-    runs-on: macos-latest
+    runs-on: macos-15-intel  # Apple-silicon labels sat queued for this repo; Intel has Xcode 26.x
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
