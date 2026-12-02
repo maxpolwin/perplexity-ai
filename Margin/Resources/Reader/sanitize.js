@@ -75,6 +75,8 @@ var MarginSanitize = (function () {
 
       var allowed = ALLOWED[tag];
       if (!allowed) { clean(child, out, doc, base); continue; }
+      // A link whose target is unsafe or missing keeps its text but stops being a link.
+      if (tag === "A" && !safeURL(child.getAttribute("href"), base, false)) { clean(child, out, doc, base); continue; }
 
       var el = doc.createElement(tag.toLowerCase());
       var id = child.getAttribute("id");

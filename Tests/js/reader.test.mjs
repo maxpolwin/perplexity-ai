@@ -111,6 +111,8 @@ test("sanitizer strips scripts, handlers, javascript: URLs and site furniture", 
   assert.ok(main.includes('src="https://media.springernature.com/lw685/springer-static/image/fig1.png"'));
   assert.ok(!main.includes('src="x"'), "relative non-https image should resolve to https or drop");
   assert.ok(main.includes("<table>"));
+  assert.ok(main.includes("with a script link and"), "unsafe link keeps its text without becoming a link");
+  assert.ok(!/<a>a script link<\/a>/.test(main));
   assert.ok(article.abstractHTML.includes('href="https://www.nature.com/articles/s41586-000-00000-0#ref-CR1"'));
   assert.ok(article.abstractHTML.includes('class="math"'));
 });
