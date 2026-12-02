@@ -56,6 +56,22 @@ final class CookieVaultTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([StoredCookie].self, from: data), [original])
     }
 
+    /// The vault really reaches the Keychain and comes back, session cookies included.
+    func testVaultPersistsThroughKeychain() {
+        let previous = CookieVault.load()
+        defer { if previous.isEmpty { CookieVault.clear() } else { CookieVault.save(previous) } }
+
+        let session = StoredCookie(name: "sid", value: "s1", domain: ".nature.com", httpOnly: true)
+        let lasting = StoredCookie(name: "pref", value: "p1", domain: "www.nature.com",
+                                   expires: Date(timeIntervalSinceNow: 3600))
+        let foreign = StoredCookie(name: "ad", value: "x", domain: ".doubleclick.net")
+        XCTAssertEqual(CookieVault.save([session, lasting, foreign]), 2, "Keychain write failed or filter wrong")
+
+        let loaded = CookieVault.load()
+        XCTAssertEqual(Set(loaded.map(\.name)), ["sid", "pref"])
+        XCTAssertNil(loaded.first { $0.name == "sid" }?.expires, "Session cookie lost its session-only flag")
+    }
+
     func testRelevanceFilter() {
         XCTAssertTrue(CookieVault.isSessionCookie(domain: ".nature.com"))
         XCTAssertTrue(CookieVault.isSessionCookie(domain: "idp.springernature.com"))

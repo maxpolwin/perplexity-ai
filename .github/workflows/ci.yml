@@ -54,7 +54,7 @@ jobs:
           xcodebuild test \
             -project Margin.xcodeproj -scheme Margin \
             -destination "id=$DEVICE" -only-testing:MarginTests \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | tee xcodebuild.log | grep -E "error:|warning: .*(deprecated|unavailable)|Test Case|\*\* (BUILD|TEST)" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild.log
       - name: UI smoke test against live nature.com
@@ -65,7 +65,7 @@ jobs:
             -project Margin.xcodeproj -scheme Margin \
             -destination "id=$DEVICE" -only-testing:MarginUITests \
             -resultBundlePath ui.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | tee ui.log | grep -E "error:|Test Case|\*\* (BUILD|TEST)|XCTAssert|failed" || true
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path ui.xcresult --output-path screenshots || true

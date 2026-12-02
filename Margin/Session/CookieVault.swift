@@ -82,6 +82,7 @@ enum CookieVault {
     }
 
     /// Replaces the vault with the relevant, unexpired subset of `cookies`.
+    /// Returns the number of cookies actually stored (0 if the Keychain refused the write).
     @discardableResult
     static func save(_ cookies: [StoredCookie]) -> Int {
         let relevant = cookies.filter { isSessionCookie(domain: $0.domain) && !$0.isExpired }
@@ -94,6 +95,7 @@ enum CookieVault {
             Log.session.debug("Vault saved \(list.count, privacy: .public) cookies")
         } catch {
             Log.session.error("Vault save failed: \(String(describing: error), privacy: .public)")
+            return 0
         }
         return list.count
     }

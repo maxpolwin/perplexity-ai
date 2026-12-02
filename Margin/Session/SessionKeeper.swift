@@ -54,7 +54,8 @@ final class SessionKeeper {
             if let http = cookie.httpCookie { await cookieStore.setCookie(http) }
         }
         Log.session.info("Restored \(stored.count, privacy: .public) cookies into WebKit")
-        cookieCount = stored.count
+        // Fold in cookies WebKit kept on disk itself, so the vault holds the full session.
+        await snapshot()
 
         let observer = CookieObserver { [weak self] in self?.scheduleSnapshot() }
         cookieStore.add(observer)
