@@ -74,22 +74,28 @@ struct AccountView: View {
         }
     }
 
-    @ViewBuilder
-    private var statusRow: some View {
-        let (label, symbol, tint): (String, String, Color) = switch session.accountState {
-        case .signedIn: ("Signed in", "checkmark.seal.fill", Color(red: 0.29, green: 0.87, blue: 0.5))
-        case .signedOut: ("Signed out", "xmark.octagon.fill", Color(red: 0.97, green: 0.44, blue: 0.44))
-        case .unknown: (session.cookieCount > 0 ? "Session saved" : "Not signed in",
-                        session.cookieCount > 0 ? "clock.badge.checkmark" : "person.crop.circle.badge.questionmark",
-                        Color(red: 0.98, green: 0.8, blue: 0.08))
+    private var status: (label: String, symbol: String, tint: Color) {
+        switch session.accountState {
+        case .signedIn:
+            return ("Signed in", "checkmark.seal.fill", Color(red: 0.29, green: 0.87, blue: 0.5))
+        case .signedOut:
+            return ("Signed out", "xmark.octagon.fill", Color(red: 0.97, green: 0.44, blue: 0.44))
+        case .unknown:
+            return session.cookieCount > 0
+                ? ("Session saved", "clock.badge.checkmark", Color(red: 0.98, green: 0.8, blue: 0.08))
+                : ("Not signed in", "person.crop.circle.badge.questionmark", Color(red: 0.98, green: 0.8, blue: 0.08))
         }
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
+    }
+
+    private var statusRow: some View {
+        let status = self.status
+        return HStack(spacing: 12) {
+            Image(systemName: status.symbol)
                 .font(.title2)
-                .foregroundStyle(tint)
+                .foregroundStyle(status.tint)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(label).font(.headline)
+                Text(status.label).font(.headline)
                 if session.isRefreshing {
                     Text("Renewing…").font(.caption).foregroundStyle(.secondary)
                 }
