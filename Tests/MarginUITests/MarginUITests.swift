@@ -94,7 +94,6 @@ final class MarginUITests: XCTestCase {
         app.tabBars.buttons["Account"].tap()
         let before = app.descendants(matching: .any).matching(Self.cookieCount).firstMatch
         XCTAssertTrue(before.waitForExistence(timeout: 90), "nature.com set no cookies")
-        print("SESSION-BEFORE-RELAUNCH: \(before.label) \(before.value ?? "")")
         sleep(3)   // cookie snapshot is debounced by 1 s
 
         app.terminate()
