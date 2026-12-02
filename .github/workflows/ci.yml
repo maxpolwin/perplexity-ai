@@ -60,6 +60,7 @@ jobs:
       - name: UI smoke test against live nature.com
         run: |
           set -o pipefail
+          xcrun simctl spawn "$DEVICE" log config --mode "level:debug,persist:debug" --subsystem io.github.maxpolwin.Margin || true
           xcodebuild test \
             -project Margin.xcodeproj -scheme Margin \
             -destination "id=$DEVICE" -only-testing:MarginUITests \
@@ -69,6 +70,17 @@ jobs:
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path ui.xcresult --output-path screenshots || true
           ls screenshots
+          cat screenshots/manifest.json 2>/dev/null | head -c 4000; echo
+          echo "::group::App log"
+          xcrun simctl spawn "$DEVICE" log show --last 15m --info --debug --style compact \
+            --predicate 'subsystem == "io.github.maxpolwin.Margin"' | tail -150 || true
+          echo "::endgroup::"
+          # Small JPEG previews in the log (artifact storage may be unreachable for reviewers).
+          for f in screenshots/*.png; do
+            [ -e "$f" ] || continue
+            sips -s format jpeg -s formatOptions 45 --resampleWidth 300 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 || continue
+            echo "SHOT-BEGIN $(basename "${f%.png}")"; base64 -i "${f%.png}.jpg" | tr -d '\n'; echo; echo "SHOT-END"
+          done
           grep -q "\*\* TEST SUCCEEDED \*\*" ui.log
       - name: Upload log
         if: always()

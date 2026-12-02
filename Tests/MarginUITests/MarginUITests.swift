@@ -34,7 +34,11 @@ final class MarginUITests: XCTestCase {
 
         // Reader renders the extracted article
         let title = app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "protein structure prediction")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 60), "Article title did not render")
+        if !title.waitForExistence(timeout: 90) {
+            shot("02-reader-failed")
+            print("UI-TREE-BEGIN\n\(app.debugDescription)\nUI-TREE-END")
+            XCTFail("Article title did not render")
+        }
         sleep(2)
         shot("02-reader")
 
