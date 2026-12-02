@@ -145,3 +145,33 @@ final class ReaderEventTests: XCTestCase {
         XCTAssertNil(ReaderEvent("not a dict"))
     }
 }
+
+final class SpeechTests: XCTestCase {
+    func testSegmentsSplitLongParagraphsAtSentences() {
+        let sentence = "This sentence is about coherent lattice dynamics in a synthetic system. "
+        let long = String(repeating: sentence, count: 40)          // ~2,900 characters
+        let segs = SpeechSegment.make(from: [(index: 0, text: "Title", isHeading: true),
+                                             (index: 1, text: long, isHeading: false)], limit: 1200)
+        XCTAssertEqual(segs.first, SpeechSegment(paragraph: 0, text: "Title", isHeading: true))
+        XCTAssertGreaterThan(segs.count, 3)
+        XCTAssertTrue(segs.dropFirst().allSatisfy { $0.paragraph == 1 && $0.text.count <= 1200 })
+        XCTAssertTrue(segs.dropFirst().allSatisfy { $0.text.hasSuffix(".") })
+        let rejoined = segs.dropFirst().map(\.text).joined(separator: " ")
+        XCTAssertEqual(rejoined.filter { $0 == "." }.count, 40)
+    }
+
+    func testEnglishOnly() {
+        XCTAssertTrue(SpeechLanguage.isEnglish("We report coherent dynamics in a synthetic lattice, sustained for long times well beyond previous reports."))
+        XCTAssertFalse(SpeechLanguage.isEnglish("Wir berichten über kohärente Dynamik in einem synthetischen Gitter, die deutlich länger anhält als bisher berichtet."))
+    }
+
+    @MainActor
+    func testControllerRefusesNonEnglish() {
+        let c = SpeechController()
+        c.start(articleKey: "k", title: "T", subtitle: "",
+                paragraphs: [(index: 0, text: "Nous rapportons une dynamique cohérente dans un réseau synthétique, maintenue bien plus longtemps que prévu.", isHeading: false)],
+                from: 0)
+        XCTAssertEqual(c.status, .failed("Listening is available for English articles only."))
+        XCTAssertNil(c.articleKey)
+    }
+}

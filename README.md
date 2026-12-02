@@ -9,6 +9,7 @@ A minimal iOS reader for nature.com. It keeps you signed in, shows articles as c
 | **Stays signed in** | Restores your nature.com session at every launch from an encrypted Keychain copy, including the session cookies that WebKit normally drops when the app quits. It renews the session when the app comes to the foreground (if more than 6 h old) and through iOS background app refresh. |
 | **Reader** | Loads the article with your session and extracts title, authors, abstract, sections, figures, tables, equations (KaTeX) and references. Then it renders them in a single quiet column. Themes: dark (default), sepia, light, auto. Serif or sans, size, line spacing and line width are adjustable. Your reading position is saved. |
 | **Highlights** | Select text, then pick one of four colours or add a note. Each colour also has its own shape (●■▲◆) in the app and its own underline style in the text, so you can tell them apart without relying on colour. Highlights re-anchor by quote and context, so they survive small edits to the article. The Library collects them all. You can filter them, jump to them in the text, and export them as Markdown. |
+| **Listen** | Tap the headphones to have the article read aloud, English only. **On device** (default) uses Apple's speech engine with the best installed English voice. Premium and Enhanced voices sound natural, work offline and send nothing anywhere. **Cloud** (optional) uses ElevenLabs with your own API key. The paragraph being read is highlighted and followed on screen. Playback continues in the background and on the lock screen, with speed control and skipping by paragraph. |
 | **Discover** | Latest articles from the journals you pick (via their RSS feeds). The Search tab accepts a nature.com link, a DOI or a search term. Article links you tap while browsing open in the reader. |
 | **Offline** | Articles you have opened are cached as extracted text. Saved and highlighted articles open without a connection (images need network). |
 | **Privacy** | No accounts, analytics or servers. Ad and tracking requests on nature.com are blocked. RSS feeds are fetched without cookies. |
@@ -31,6 +32,8 @@ In Xcode, open **Signing & Capabilities** and select your team. If you need a di
 2. **Latest** lists new articles. Use the filter button to choose journals.
 3. In an article: select text to highlight, tap a highlight to recolour, annotate or delete it. **Aa** sets typography. The bookmark saves the article to the Library.
 
+4. **Listening:** tap the headphones in an article. Choose the engine, the voice and the speed in **Account › Listening**. For the most natural on-device voice, open the iOS Settings app, search for "Voices", and download an English Premium voice. To use the cloud voice, paste your ElevenLabs API key there and pick a voice.
+
 If an article opens as *Abstract only*, nature.com did not grant full text for that session. Sign in again or check your institutional access, then use **More → Reload from nature.com**.
 
 ## How it works
@@ -45,6 +48,8 @@ Margin/
   Library/        saved articles and highlights, Markdown export
   Discover/       Latest feed, Search + in-app nature.com browser
   Account/        session status and controls
+  Speech/         SpeechController (player, lock screen), OnDeviceEngine (AVSpeechSynthesizer),
+                  CloudEngine + ElevenLabs client (Keychain key, audio cache), listening settings
   Resources/Reader/
     extract.js    runs inside the nature.com page (isolated JS world, page scripts off)
     sanitize.js   allowlist HTML sanitizer (used at extraction and again at render)
@@ -59,6 +64,7 @@ Margin/
 - Extracted HTML is sanitized twice with an allowlist (no scripts, handlers, iframes, `javascript:` URLs). The reader page has a strict CSP (`default-src 'none'`), so even a sanitizer bug cannot run script.
 - The reader web view uses a non-persistent data store. Your session cookies never reach it.
 - Logging uses `os.Logger` with dynamic values private by default. Cookie values are never logged. To see debug logs, filter Console.app by the subsystem `io.github.maxpolwin.Margin`.
+- Cloud speech is opt-in. Only the article text is sent to ElevenLabs. The API key stays in the Keychain, and generated audio is cached in the app's Caches folder (you can clear it in Settings). OpenAI's speech endpoint was not used because its TTS models shut down on 6 January 2027 ([OpenAI docs](https://developers.openai.com/api/docs/guides/text-to-speech)).
 - No secrets live in the code. Your nature.com password is entered only on nature.com's own sign-in page. iCloud Keychain AutoFill works there.
 
 **Limits**
