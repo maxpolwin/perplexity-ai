@@ -76,13 +76,28 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.maxpolwin.MarginTests
         GENERATE_INFOPLIST_FILE: YES
 
+  MarginUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/MarginUITests
+    dependencies:
+      - target: Margin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.maxpolwin.MarginUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Margin
+
 schemes:
   Margin:
     build:
       targets:
         Margin: all
         MarginTests: [test]
+        MarginUITests: [test]
     test:
       targets:
         - MarginTests
+        - MarginUITests
       gatherCoverageData: false
