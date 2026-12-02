@@ -41,6 +41,16 @@ struct AccountView: View {
                     .disabled(session.cookieCount == 0)
                 }
 
+                Section {
+                    NavigationLink {
+                        ListenSettingsView()
+                    } label: {
+                        Label("Listening", systemImage: "headphones")
+                    }
+                } footer: {
+                    Text("Read articles aloud with a natural on-device voice, or an optional ElevenLabs cloud voice. English only.")
+                }
+
                 Section("Reader") {
                     AppearancePanel()
                         .padding(.vertical, 6)

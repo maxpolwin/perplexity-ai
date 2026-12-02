@@ -33,6 +33,7 @@ final class ReaderModel {
     @ObservationIgnored private var content: ArticleContent?
     @ObservationIgnored private var context: ModelContext?
     @ObservationIgnored private var session: SessionKeeper?
+    @ObservationIgnored private(set) var speech: SpeechController?
     @ObservationIgnored private var settings = ReaderSettings()
     @ObservationIgnored private var pendingScrollTo: String?
     @ObservationIgnored var openArticle: ((URL) -> Void)?
@@ -48,10 +49,13 @@ final class ReaderModel {
 
     // MARK: Lifecycle
 
-    func start(context: ModelContext, session: SessionKeeper, settings: ReaderSettings) async {
+    var key: String { NatureLink.key(for: url) }
+
+    func start(context: ModelContext, session: SessionKeeper, speech: SpeechController, settings: ReaderSettings) async {
         guard self.context == nil else { return }
         self.context = context
         self.session = session
+        self.speech = speech
         self.settings = settings
         bridge.setBackground(settings.theme)
 
@@ -121,6 +125,7 @@ final class ReaderModel {
                 "progress": pendingScrollTo == nil ? article.progress : 0
             ]
             await bridge.call("Margin.render(payload); return true;", ["payload": payload])
+            await reattachSpeechIfPlaying()
             if let id = pendingScrollTo {
                 pendingScrollTo = nil
                 try? await Task.sleep(for: .milliseconds(250))
@@ -217,6 +222,60 @@ final class ReaderModel {
 
     func scroll(to highlight: Highlight) {
         Task { await bridge.call("return Margin.scrollToHighlight(id);", ["id": highlight.id]) }
+    }
+
+    // MARK: Listening (text to speech)
+
+    /// Starts reading aloud from the first paragraph on screen (or toggles if already playing).
+    func listen() async {
+        guard let speech, phase == .ready else { return }
+        if speech.isPlaying(articleKey: key) {
+            speech.togglePlayPause()
+            return
+        }
+        let paragraphs = await speechParagraphs()
+        var start = 0
+        if (article?.progress ?? 0) > 0.02,
+           let visible = await bridge.call("return Margin.firstVisibleParagraph();") as? NSNumber {
+            start = visible.intValue
+        }
+        speech.onParagraph = { [weak self] i in self?.markSpeaking(i) }
+        speech.start(articleKey: key, title: article?.title ?? "Article",
+                     subtitle: [article?.journal, article?.authorsLine].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
+                     paragraphs: paragraphs, from: start)
+    }
+
+    /// Reads from the paragraph currently at the top of the screen.
+    func listenFromHere() async {
+        guard let speech, speech.isPlaying(articleKey: key),
+              let visible = await bridge.call("return Margin.firstVisibleParagraph();") as? NSNumber else { return }
+        speech.jump(toParagraph: visible.intValue)
+    }
+
+    private func speechParagraphs() async -> [(index: Int, text: String, isHeading: Bool)] {
+        let raw = await bridge.call("return Margin.speechParagraphs();") as? [[String: Any]] ?? []
+        return raw.compactMap { p in
+            guard let i = (p["index"] as? NSNumber)?.intValue, let text = p["text"] as? String else { return nil }
+            return (index: i, text: text, isHeading: (p["kind"] as? String) == "heading")
+        }
+    }
+
+    private func markSpeaking(_ paragraph: Int?) {
+        Task {
+            if let paragraph {
+                await bridge.call("return Margin.markSpeaking(i, true);", ["i": paragraph])
+            } else {
+                await bridge.call("Margin.clearSpeaking(); return true;")
+            }
+        }
+    }
+
+    /// After a re-render (or reopening the article) keep follow-along in sync.
+    private func reattachSpeechIfPlaying() async {
+        guard let speech, speech.isPlaying(articleKey: key) else { return }
+        _ = await speechParagraphs()          // assigns paragraph anchors in the new DOM
+        speech.onParagraph = { [weak self] i in self?.markSpeaking(i) }
+        markSpeaking(speech.currentParagraph)
     }
 
     // MARK: Library + settings

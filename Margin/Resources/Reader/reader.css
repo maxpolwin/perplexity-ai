@@ -145,6 +145,15 @@ mark.m-hl.m-flash { animation: m-flash 1.2s ease-out 1; }
 @keyframes m-flash { 0% { outline: 2px solid var(--link); } 100% { outline: 2px solid transparent; } }
 @media (prefers-reduced-motion: reduce) { mark.m-hl.m-flash { animation: none; outline: 2px solid var(--link); } }
 
+/* Paragraph being read aloud. */
+.m-speaking {
+  background: rgba(124, 156, 255, 0.12);
+  border-radius: 6px;
+  box-shadow: 0 0 0 6px rgba(124, 156, 255, 0.12);
+  transition: background 200ms ease-out, box-shadow 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .m-speaking { transition: none; } }
+
 ::selection { background: rgba(124, 156, 255, 0.40); }
 
 .m-empty { color: var(--muted); font-family: -apple-system, system-ui, sans-serif; font-size: 0.85em; text-align: center; margin-top: 30vh; }

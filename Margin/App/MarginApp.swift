@@ -5,6 +5,7 @@ import SwiftUI
 struct MarginApp: App {
     @State private var session = SessionKeeper()
     @State private var feeds = FeedStore()
+    @State private var speech = SpeechController()
     @Environment(\.scenePhase) private var phase
     @AppStorage("app.appearance") private var appearance: AppAppearance = .dark
 
@@ -13,6 +14,7 @@ struct MarginApp: App {
             RootView()
                 .environment(session)
                 .environment(feeds)
+                .environment(speech)
                 .preferredColorScheme(appearance.colorScheme)
                 .tint(Color(red: 124 / 255, green: 156 / 255, blue: 255 / 255))
                 .task {

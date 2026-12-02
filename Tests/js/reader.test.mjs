@@ -241,3 +241,33 @@ test("settings are clamped and applied", async () => {
   assert.deepEqual(s, { cls: "theme-sepia font-sans", size: "30px", measure: "24em" });
   await ctx.close();
 });
+
+test("speech paragraphs are clean, ordered and drive follow-along marking", async () => {
+  const { page, ctx, errors } = await openReader();
+  await page.evaluate((a) => Margin.render({ article: a, highlights: [], settings: {}, progress: 0 }), article);
+  const paras = await page.evaluate(() => Margin.speechParagraphs());
+  const texts = paras.map((p) => p.text);
+  assert.equal(paras[0].kind, "heading");
+  assert.equal(texts[0], "Coherent dynamics in a synthetic lattice");
+  assert.ok(texts.includes("Abstract"));
+  const abs = texts.find((t) => t.startsWith("We report"));
+  assert.ok(abs.includes("synthetic lattice. The energy"), "citation marker removed: " + abs);
+  assert.ok(abs.includes("(equation)"), "math replaced: " + abs);
+  assert.ok(texts.some((t) => t.startsWith("Lattice systems")));
+  assert.ok(texts.includes("Sample preparation"));
+  assert.ok(!texts.some((t) => t.includes("Schematic of the lattice")), "figure captions skipped");
+  assert.ok(!texts.some((t) => t.includes("We thank the funders")), "back matter skipped");
+  assert.ok(!texts.some((t) => t.includes("Prior lattice work")), "references skipped");
+  assert.deepEqual(paras.map((p) => p.index), paras.map((_, i) => i));
+
+  assert.equal(await page.evaluate(() => Margin.markSpeaking(2, true)), true);
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".m-speaking").length), 1);
+  assert.equal(await page.evaluate(() => document.querySelector(".m-speaking").getAttribute("data-say")), "2");
+  await page.evaluate(() => Margin.markSpeaking(3, false));
+  assert.equal(await page.evaluate(() => document.querySelector(".m-speaking").getAttribute("data-say")), "3");
+  await page.evaluate(() => Margin.clearSpeaking());
+  assert.equal(await page.evaluate(() => document.querySelectorAll(".m-speaking").length), 0);
+  assert.equal(typeof await page.evaluate(() => Margin.firstVisibleParagraph()), "number");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

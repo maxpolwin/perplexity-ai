@@ -7,6 +7,7 @@ import WebKit
 struct ReaderScreen: View {
     @Environment(\.modelContext) private var context
     @Environment(SessionKeeper.self) private var session
+    @Environment(SpeechController.self) private var speech
     @Environment(\.openArticle) private var openArticle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: ReaderModel
@@ -39,6 +40,15 @@ struct ReaderScreen: View {
                 )
                 .padding(.bottom, 8)
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else if speech.articleKey == model.key, speech.status != .idle {
+                ListenBar(onReadFromHere: { Task { await model.listenFromHere() } })
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            } else if case .failed(let message) = speech.status, speech.articleKey == nil {
+                SpeechNotice(message: message) { speech.stop() }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
             }
         }
         .sheet(item: $model.editingHighlight) { h in
@@ -60,7 +70,7 @@ struct ReaderScreen: View {
         }
         .task {
             model.openArticle = { openArticle($0) }
-            await model.start(context: context, session: session, settings: settings.value)
+            await model.start(context: context, session: session, speech: speech, settings: settings.value)
         }
         .onDisappear { model.save() }
         .onChange(of: settings.value) { _, new in model.apply(new) }
@@ -99,6 +109,11 @@ struct ReaderScreen: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
+            Button(speech.isPlaying(articleKey: model.key) && speech.isPlaying ? "Pause listening" : "Listen",
+                   systemImage: speech.isPlaying(articleKey: model.key) && speech.isPlaying ? "pause.fill" : "headphones") {
+                Task { await model.listen() }
+            }
+            .disabled(model.phase != .ready)
             Button("Appearance", systemImage: "textformat.size") { showAppearance = true }
                 .popover(isPresented: $showAppearance) {
                     AppearancePanel()

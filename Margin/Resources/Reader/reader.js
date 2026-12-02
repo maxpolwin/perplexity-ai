@@ -420,6 +420,83 @@
     else setTimeout(go, 600);
   }
 
+  // ---------- Text to speech ----------
+
+  // Paragraph-sized chunks of the article in reading order, cleaned for speech:
+  // no citation markers, figures, tables, references or back matter.
+  function speechParagraphs() {
+    if (!body) return [];
+    var out = [];
+    var title = document.querySelector("h1.m-title");
+    if (title) {
+      title.setAttribute("data-say", "0");
+      out.push({ index: 0, kind: "heading", text: clean(title.textContent) });
+    }
+    var nodes = body.querySelectorAll("h2, h3, h4, p, li, blockquote");
+    Array.prototype.forEach.call(nodes, function (n) {
+      if (n.closest("details.m-back, figure, table, .m-notice, .m-empty, .m-refs")) return;
+      if (n.tagName === "LI" && n.querySelector("p")) return;            // its <p> children are read instead
+      if (n.tagName === "P" && n.parentElement.closest("blockquote")) return;
+      var text = speakable(n);
+      if (!text || !/[A-Za-z]/.test(text)) return;
+      var i = out.length;
+      n.setAttribute("data-say", String(i));
+      out.push({ index: i, kind: /^H/.test(n.tagName) ? "heading" : "paragraph", text: text });
+    });
+    return out;
+  }
+
+  function clean(t) { return String(t || "").replace(/\s+/g, " ").trim(); }
+
+  function speakable(node) {
+    var c = node.cloneNode(true);
+    // Citation markers like <sup>1,2</sup> or <sup>3–5</sup>.
+    Array.prototype.forEach.call(c.querySelectorAll("sup"), function (s) {
+      if (/^[\s\d,\u2013\u2014\-–]+$/.test(s.textContent)) s.remove();
+    });
+    Array.prototype.forEach.call(c.querySelectorAll(".katex-display, .katex"), function (k) {
+      k.replaceWith(document.createTextNode(" (equation) "));
+    });
+    Array.prototype.forEach.call(c.querySelectorAll("figure, table, img"), function (x) { x.remove(); });
+    return clean(c.textContent)
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+([,.;:])/g, "$1")
+      .replace(/\bFig\.\s/g, "Figure ")
+      .replace(/\bFigs\.\s/g, "Figures ")
+      .replace(/\bet al\./g, "et al")
+      .replace(/\be\.g\./g, "for example")
+      .replace(/\bi\.e\./g, "that is");
+  }
+
+  var speaking = null;
+  function markSpeaking(i, follow) {
+    if (speaking) speaking.classList.remove("m-speaking");
+    speaking = document.querySelector('[data-say="' + Number(i) + '"]');
+    if (!speaking) return false;
+    speaking.classList.add("m-speaking");
+    if (follow) {
+      var r = speaking.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > window.innerHeight - 140) {
+        speaking.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+    }
+    return true;
+  }
+
+  function clearSpeaking() {
+    if (speaking) speaking.classList.remove("m-speaking");
+    speaking = null;
+  }
+
+  // First paragraph at or below the top of the viewport: "start reading from here".
+  function firstVisibleParagraph() {
+    var nodes = document.querySelectorAll("[data-say]");
+    for (var k = 0; k < nodes.length; k++) {
+      if (nodes[k].getBoundingClientRect().bottom > 80) return Number(nodes[k].getAttribute("data-say"));
+    }
+    return 0;
+  }
+
   window.Margin = {
     render: render,
     applySettings: applySettings,
@@ -428,6 +505,10 @@
     removeHighlight: removeHighlight,
     scrollToHighlight: scrollToHighlight,
     hasSelection: function () { return !!currentRange(); },
+    speechParagraphs: speechParagraphs,
+    markSpeaking: markSpeaking,
+    clearSpeaking: clearSpeaking,
+    firstVisibleParagraph: firstVisibleParagraph,
     _locate: locate
   };
 
