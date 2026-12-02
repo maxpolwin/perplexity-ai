@@ -18,6 +18,13 @@ var MarginExtract = (function () {
     }).filter(Boolean);
   }
 
+  // citation_author is "Family, Given"; show "Given Family".
+  function displayName(n) {
+    var parts = n.split(",");
+    if (parts.length !== 2) return n.trim();
+    return (parts[1].trim() + " " + parts[0].trim()).trim();
+  }
+
   function topLevelSections(scope) {
     var all = Array.prototype.slice.call(scope.querySelectorAll("section[data-title]"));
     return all.filter(function (s) {
@@ -84,7 +91,7 @@ var MarginExtract = (function () {
       journal: meta("citation_journal_title") || meta("prism.publicationName") || meta("og:site_name"),
       published: meta("citation_online_date") || meta("citation_publication_date") || meta("dc.date") || meta("prism.publicationDate"),
       articleType: meta("citation_article_type") || meta("dc.type") || null,
-      authors: metas("citation_author").slice(0, 200),
+      authors: metas("citation_author").map(displayName).slice(0, 200),
       standfirst: null,
       abstractHTML: null,
       sections: [],

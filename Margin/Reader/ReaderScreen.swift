@@ -177,12 +177,12 @@ struct HighlightBar: View {
                     .accessibilityHint("Shown with a \(c.underline)")
                 }
                 Button(action: onNote) {
-                    Label("Note", systemImage: "square.and.pencil")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(height: 44)
-                        .padding(.horizontal, 6)
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
                 .accessibilityLabel("Highlight and add note")
             }
         }

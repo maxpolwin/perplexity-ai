@@ -79,9 +79,13 @@ enum OnDeviceVoices {
         Locale.current.localizedString(forIdentifier: v.language) ?? v.language
     }
 
+    /// Prefer the user's own English (e.g. en-GB in the UK), then US English, then the rest.
     private static func preferredLanguageRank(_ language: String) -> Int {
-        let preferred = Locale.preferredLanguages.map { $0.replacingOccurrences(of: "_", with: "-") }
-        if let i = preferred.firstIndex(where: { $0.hasPrefix(language) || language.hasPrefix($0) }) { return i }
-        return language == "en-US" ? 50 : 100
+        let exact = Locale.preferredLanguages
+            .map { $0.replacingOccurrences(of: "_", with: "-") }
+            .filter { $0.hasPrefix("en-") }
+        if let i = exact.firstIndex(of: language) { return i }
+        if let region = Locale.current.region?.identifier, language == "en-\(region)" { return 10 }
+        return language == "en-US" ? 20 : 100
     }
 }

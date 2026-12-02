@@ -45,6 +45,15 @@ final class Article {
         }
     }
 
+    /// `publishedText` comes from page metadata, e.g. "2021/07/15" or "2021-07-15".
+    var publishedDate: Date? {
+        guard let t = publishedText?.replacingOccurrences(of: "/", with: "-"), t.count >= 10 else { return nil }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.date(from: String(t.prefix(10)))
+    }
+
     var authorsLine: String {
         switch authors.count {
         case 0: ""

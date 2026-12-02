@@ -79,7 +79,7 @@ struct LibraryView: View {
     private var articleRows: some View {
         ForEach(library) { a in
             NavigationLink(value: Route.reader(a.url ?? NatureLink.home, highlightID: nil)) {
-                ArticleRow(journal: a.journal, dateText: a.publishedText, title: a.title.isEmpty ? a.urlString : a.title,
+                ArticleRow(journal: a.journal, date: a.publishedDate, dateText: a.publishedText, title: a.title.isEmpty ? a.urlString : a.title,
                            authors: a.authorsLine,
                            badge: a.highlights.isEmpty ? nil : "\(a.highlights.count)")
             }

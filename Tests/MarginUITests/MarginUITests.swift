@@ -76,4 +76,39 @@ final class MarginUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Listening"].waitForExistence(timeout: 10))
         shot("09-listening-settings")
     }
+
+    /// Cookies captured from nature.com survive a full app restart (Keychain vault),
+    /// and the sign-in sheet reaches nature.com's real sign-in page.
+    func testSessionSurvivesRelaunchAndSignInLoads() throws {
+        // Visit nature.com once so it sets cookies.
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Search"].tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(doi + "\n")
+        let title = app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "protein structure prediction")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 90))
+        sleep(3)   // cookie snapshot is debounced by 1 s
+
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["Account"].tap()
+        let saved = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "cookies")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 15), "No saved session after relaunch")
+        print("SESSION-AFTER-RELAUNCH: \(saved.label)")
+        shot("10-account-after-relaunch")
+
+        let signIn = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Sign in")).firstMatch
+        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
+        signIn.tap()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 20))
+        sleep(12)
+        let texts = web.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }
+        print("SIGNIN-PAGE: \(app.navigationBars.firstMatch.identifier) | \(texts.joined(separator: " | "))")
+        shot("11-sign-in")
+        XCTAssertFalse(texts.isEmpty, "Sign-in page showed no content")
+        app.buttons["Done"].tap()
+    }
 }
