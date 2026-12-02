@@ -1,5 +1,28 @@
+# macOS
 .DS_Store
-release-builds/
+
+# Xcode (project is generated from project.yml by XcodeGen)
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+Margin/Info.plist
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Node (test tooling only)
 node_modules/
 package-lock.json
-crrtver.inu
+
+# Secrets: never commit
+.env
+*.p12
+*.mobileprovision
+*.cer
+xcodebuild.log

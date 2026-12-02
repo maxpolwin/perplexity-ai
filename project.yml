@@ -1,0 +1,87 @@
+# XcodeGen spec. Generate the Xcode project with:  xcodegen generate
+name: Margin
+options:
+  bundleIdPrefix: io.github.maxpolwin
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your Apple Developer Team ID here or in Xcode (Signing & Capabilities).
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Margin:
+    type: application
+    platform: iOS
+    sources:
+      - path: Margin
+        excludes:
+          - "Resources/Reader"
+          - "Info.plist"
+      - path: Margin/Resources/Reader
+        type: folder
+        buildPhase: resources
+    info:
+      path: Margin/Info.plist
+      properties:
+        CFBundleDisplayName: Margin
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.education
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).keepalive
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.maxpolwin.Margin
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+
+  MarginTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/MarginTests
+    dependencies:
+      - target: Margin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.maxpolwin.MarginTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Margin:
+    build:
+      targets:
+        Margin: all
+        MarginTests: [test]
+    test:
+      targets:
+        - MarginTests
+      gatherCoverageData: false

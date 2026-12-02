@@ -1,115 +1,85 @@
-<p align="center">
-  <img src="./assets/icons/png/perplexitybg.svg" alt="Perplexity AI Logo">
-</p>
+# Margin
 
-<h1 align="center">🚀 Perplexity AI Desktop App 🖥️</h1>
+A minimal iOS reader for nature.com. It keeps you signed in, shows articles as clean typography without the site's clutter, and saves your highlights and notes on the device.
 
-<p align="center">
-  A beautifully crafted desktop application for Perplexity AI, an advanced artificial intelligence (AI) platform created by Meta AI and brought to life by the Perplexity team. The app is built using Electron, offering seamless navigation between 🌐 "perplexity.ai" and 🧪 "labs.perplexity.ai".
-</p>
-&nbsp;
-<p align="center">
-  <img src="./assets/screenshot/screenshot.png" alt="App Screenshot">
-</p>
-&nbsp;
-<h2>✨ Features</h2>
+## Features
 
-- Choose between 🌐 "perplexity.ai" and 🧪 "labs.perplexity.ai" websites.
-- Intuitive user interface designed for simplicity and ease of use.
-- Built using Electron for cross-platform compatibility.
+| Area | What it does |
+|---|---|
+| **Stays signed in** | Restores your nature.com session at every launch from an encrypted Keychain copy, including the session cookies that WebKit normally drops when the app quits. It renews the session when the app comes to the foreground (if more than 6 h old) and through iOS background app refresh. |
+| **Reader** | Loads the article with your session and extracts title, authors, abstract, sections, figures, tables, equations (KaTeX) and references. Then it renders them in a single quiet column. Themes: dark (default), sepia, light, auto. Serif or sans, size, line spacing and line width are adjustable. Your reading position is saved. |
+| **Highlights** | Select text, then pick one of four colours or add a note. Each colour also has its own shape (●■▲◆) in the app and its own underline style in the text, so you can tell them apart without relying on colour. Highlights re-anchor by quote and context, so they survive small edits to the article. The Library collects them all. You can filter them, jump to them in the text, and export them as Markdown. |
+| **Discover** | Latest articles from the journals you pick (via their RSS feeds). The Search tab accepts a nature.com link, a DOI or a search term. Article links you tap while browsing open in the reader. |
+| **Offline** | Articles you have opened are cached as extracted text. Saved and highlighted articles open without a connection (images need network). |
+| **Privacy** | No accounts, analytics or servers. Ad and tracking requests on nature.com are blocked. RSS feeds are fetched without cookies. |
 
-<h2>📦 Releases</h2>
+## Build
 
-You can download the latest releases for Windows, Linux and Mac from the release section.
+Requirements: Xcode 26 or later, iOS 26 deployment target, [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
-<p align="center">
-  <p align="center">
-  <a href="https://www.pling.com/p/2107698/">
-    <img src="https://img.shields.io/badge/Download-Latest-blue?style=for-the-badge" alt="Latest Release">
-  </a> &nbsp;
-  <a href="https://github.com/inulute/perplexity-ai-app/blob/master/LICENSE">
-    <img src="https://img.shields.io/github/license/inulute/perplexity-ai-app?style=for-the-badge" alt="License">
-  </a>
-</p>
-  </a>
-</p>
-</p>
-<h2>📚 Content</h2>
-
-The Perplexity AI Desktop App offers a seamless browsing experience between two AI platforms:
-
-1. **🌐 perplexity.ai:** Visit the main website for Perplexity AI, which is an AI Powered search engine
-
-2. **🧪 labs.perplexity.ai:** Access Perplexity AI Labs, a Chat based AI.
-
-<h2>🛠️ Built With</h2>
-
-- [Electron](https://www.electronjs.org/) - The framework for building cross-platform desktop apps.
-
-<h2>🚀 Run Locally</h2>
-
-To run the Perplexity AI Desktop App locally on your machine, follow these simple steps:
-
-1. **Clone this repository:**
-
-```bash
-git clone https://github.com/inulute/perplexity-ai-app.git
-cd perplexity-ai-app
+```sh
+brew install xcodegen
+xcodegen generate
+open Margin.xcodeproj
 ```
 
-2. **Install dependencies:**
+In Xcode, open **Signing & Capabilities** and select your team. If you need a different bundle identifier, change `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`. Then run on your iPhone.
 
-```bash
-npm install
+## Using it
+
+1. **Account → Sign in to nature.com.** Sign in with your Springer Nature account or through your institution, then tap **Done**. The session is captured and checked.
+2. **Latest** lists new articles. Use the filter button to choose journals.
+3. In an article: select text to highlight, tap a highlight to recolour, annotate or delete it. **Aa** sets typography. The bookmark saves the article to the Library.
+
+If an article opens as *Abstract only*, nature.com did not grant full text for that session. Sign in again or check your institutional access, then use **More → Reload from nature.com**.
+
+## How it works
+
+```
+Margin/
+  App/            entry point, tabs, background refresh registration
+  Session/        SessionKeeper (restore, snapshot, keep-alive), CookieVault (Keychain), WebConfig + content blocker
+  Reader/         ArticleLoader (off-screen authenticated WKWebView + extract.js), ReaderModel, ReaderScreen, JS bridge
+  Models/         SwiftData: Article, Highlight; ArticleContent (extracted JSON); reader settings
+  Feed/           RSS 1.0 / 2.0 / Atom parser, journal list
+  Library/        saved articles and highlights, Markdown export
+  Discover/       Latest feed, Search + in-app nature.com browser
+  Account/        session status and controls
+  Resources/Reader/
+    extract.js    runs inside the nature.com page (isolated JS world, page scripts off)
+    sanitize.js   allowlist HTML sanitizer (used at extraction and again at render)
+    reader.html/.css/.js  the reading view and highlight engine
+    vendor/katex  KaTeX 0.19.1 (MIT) for equations
 ```
 
-3. **Run the app:**
+**Session handling.** WebKit keeps persistent cookies, but it discards session-only cookies when the process ends. That is the usual reason an app forgets a login. `SessionKeeper` mirrors every nature.com / Springer Nature / OpenAthens cookie into a Keychain item (`AfterFirstUnlockThisDeviceOnly`, never synced). It writes them back into WebKit before anything loads. A keep-alive request to the account page renews sliding sessions and captures refreshed cookies. The same request also tells whether you are still signed in (a redirect to the sign-in page means you are not).
 
-```bash
-npm start
+**Security notes**
+
+- Extracted HTML is sanitized twice with an allowlist (no scripts, handlers, iframes, `javascript:` URLs). The reader page has a strict CSP (`default-src 'none'`), so even a sanitizer bug cannot run script.
+- The reader web view uses a non-persistent data store. Your session cookies never reach it.
+- Logging uses `os.Logger` with dynamic values private by default. Cookie values are never logged. To see debug logs, filter Console.app by the subsystem `io.github.maxpolwin.Margin`.
+- No secrets live in the code. Your nature.com password is entered only on nature.com's own sign-in page. iCloud Keychain AutoFill works there.
+
+**Limits**
+
+- Extraction targets nature.com's current article markup, with generic fallbacks. If nature.com changes its layout, `extract.js` needs updating; the fixture in `Tests/js/fixtures` shows the structure it expects.
+- How long you stay signed in still depends on the server. If Springer Nature ends the session (password change, server-side expiry), sign in once more.
+- iOS decides when background refresh runs. Opening the app also renews the session.
+
+## Tests
+
+```sh
+# Reader JavaScript (extractor, sanitizer, rendering, highlight anchoring) in headless Chromium
+npm install --no-save playwright && npx playwright install chromium
+node --test Tests/js/reader.test.mjs
+
+# Swift unit tests (URL rules, cookie vault, feed parser, JS bridge)
+xcodebuild test -project Margin.xcodeproj -scheme Margin -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-## Support and Donations ❣️
+CI runs both on every push (`.github/workflows/ci.yml`).
 
-<div align=center>
-<img src="./assets/payment/dunno2.svg" alt="Dunno" width="80"/> 
+## Disclaimer
 
-</div>
-
-If you find this project helpful, consider supporting us by making a donation. Your contributions help maintain and improve Perplexity AI Desktop App.
-
-<div align="center">
-    <a href="https://ko-fi.com/inulute">
-        <img height='41' src='https://az743702.vo.msecnd.net/cdn/kofi3.png?v=0' alt='Buy Me a Coffee at ko-fi.com'></a>
-  <a href="https://paypal.me/inulute"><img src="./assets/payment/paypal.svg" alt="PayPal" height="38" width="auto"></a>
-  <a href="https://upi-inulute.vercel.app/">
-      <img src="./assets/payment/upi.svg" alt="UPI Pay" height="38" width="auto">
-  </a> <br>
-</div>
-
-> [!NOTE]  
-> UPI is only available for Indian users.
-
-<h2>🗃️ License</h2>
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-<h2> Acknowledgments</h2>
-npm 
-A big thank you to the open-source community for providing amazing tools and libraries that made this project possible.
-
-> [!NOTE]
->This application is not affiliated with the official Perplexity AI project but is an independent endeavor that brings the magic of AI language processing to your desktop.
-
-<h2>📢 Feedback and Contributions</h2>
-
-We warmly welcome your feedback and contributions to improve the Perplexity AI Desktop App. If you encounter any issues or have ideas for enhancements, please submit them through GitHub issues or create a pull request. 😊
-
----
-
-&nbsp;
-<div align="center">
-
-  [![Made with ❤️ by inulute](https://img.shields.io/badge/Made%20with-%E2%9D%A4%EF%B8%8F%20by%20inulute-black?style=flat-square)](https://inulute.github.io/linkme/)
-
-</div>
+Margin is a personal reading tool and is not affiliated with Springer Nature. It only shows content that your own account or institution already gives you access to.
