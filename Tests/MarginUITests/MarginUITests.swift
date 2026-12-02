@@ -4,6 +4,9 @@ import XCTest
 /// (AlphaFold, Nature 596, 583–589, 2021, CC BY). Screenshots are kept in the result bundle.
 final class MarginUITests: XCTestCase {
     private let doi = "10.1038/s41586-021-03819-2"
+    /// "Saved session: N cookies" with N > 0, whether SwiftUI exposes it as label or value.
+    private static let cookieCount = NSPredicate(format: "label MATCHES %@ OR value MATCHES %@",
+                                                 "(.*[^0-9])?[1-9][0-9]* cookies.*", "(.*[^0-9])?[1-9][0-9]* cookies.*")
     private var app: XCUIApplication!
 
     override func setUp() {
@@ -87,16 +90,20 @@ final class MarginUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(doi + "\n")
-        let title = app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "protein structure prediction")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 90))
+        // Wait until the session holds nature.com cookies (no query into the large article web view).
+        app.tabBars.buttons["Account"].tap()
+        let before = app.descendants(matching: .any).matching(Self.cookieCount).firstMatch
+        XCTAssertTrue(before.waitForExistence(timeout: 90), "nature.com set no cookies")
+        print("SESSION-BEFORE-RELAUNCH: \(before.label) \(before.value ?? "")")
         sleep(3)   // cookie snapshot is debounced by 1 s
 
         app.terminate()
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Account"].waitForExistence(timeout: 20))
         app.tabBars.buttons["Account"].tap()
-        let saved = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "cookies")).firstMatch
+        let saved = app.descendants(matching: .any).matching(Self.cookieCount).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 15), "No saved session after relaunch")
-        print("SESSION-AFTER-RELAUNCH: \(saved.label)")
+        print("SESSION-AFTER-RELAUNCH: \(saved.label) \(saved.value ?? "")")
         shot("10-account-after-relaunch")
 
         let signIn = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Sign in")).firstMatch
