@@ -80,41 +80,36 @@ final class MarginUITests: XCTestCase {
         shot("09-listening-settings")
     }
 
-    /// Cookies captured from nature.com survive a full app restart (Keychain vault),
-    /// and the sign-in sheet reaches nature.com's real sign-in page.
-    func testSessionSurvivesRelaunchAndSignInLoads() throws {
-        // Visit nature.com once so it sets cookies.
-        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 20))
-        app.tabBars.buttons["Search"].tap()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText(doi + "\n")
-        // Wait until the session holds nature.com cookies (no query into the large article web view).
+    /// The sign-in sheet reaches nature.com's real sign-in page, and the cookies it
+    /// leaves behind survive a full app restart (Keychain vault). No article is opened,
+    /// so UI queries stay fast on slow simulators.
+    func testSignInLoadsAndSessionSurvivesRelaunch() throws {
+        XCTAssertTrue(app.tabBars.buttons["Account"].waitForExistence(timeout: 20))
         app.tabBars.buttons["Account"].tap()
-        let before = app.descendants(matching: .any).matching(Self.cookieCount).firstMatch
-        XCTAssertTrue(before.waitForExistence(timeout: 90), "nature.com set no cookies")
+
+        let signIn = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Sign in")).firstMatch
+        XCTAssertTrue(signIn.waitForExistence(timeout: 10))
+        signIn.tap()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.waitForExistence(timeout: 20))
+        sleep(15)
+        let texts = web.staticTexts.allElementsBoundByIndex.prefix(25).map(\.label).filter { !$0.isEmpty }
+        print("SIGNIN-PAGE: \(texts.joined(separator: " | "))")
+        shot("10-sign-in")
+        XCTAssertFalse(texts.isEmpty, "Sign-in page showed no content")
+        app.buttons["Done"].tap()
+
+        let before = app.staticTexts.matching(Self.cookieCount).firstMatch
+        XCTAssertTrue(before.waitForExistence(timeout: 30), "nature.com set no cookies")
         sleep(3)   // cookie snapshot is debounced by 1 s
 
         app.terminate()
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Account"].waitForExistence(timeout: 20))
         app.tabBars.buttons["Account"].tap()
-        let saved = app.descendants(matching: .any).matching(Self.cookieCount).firstMatch
+        let saved = app.staticTexts.matching(Self.cookieCount).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 15), "No saved session after relaunch")
         print("SESSION-AFTER-RELAUNCH: \(saved.label) \(saved.value ?? "")")
-        shot("10-account-after-relaunch")
-
-        let signIn = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Sign in")).firstMatch
-        XCTAssertTrue(signIn.waitForExistence(timeout: 5))
-        signIn.tap()
-        let web = app.webViews.firstMatch
-        XCTAssertTrue(web.waitForExistence(timeout: 20))
-        sleep(12)
-        let texts = web.staticTexts.allElementsBoundByIndex.prefix(40).map(\.label).filter { !$0.isEmpty }
-        print("SIGNIN-PAGE: \(app.navigationBars.firstMatch.identifier) | \(texts.joined(separator: " | "))")
-        shot("11-sign-in")
-        XCTAssertFalse(texts.isEmpty, "Sign-in page showed no content")
-        app.buttons["Done"].tap()
+        shot("11-account-after-relaunch")
     }
 }
