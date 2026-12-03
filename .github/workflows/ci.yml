@@ -13,6 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  probe:
+    name: Probe nature.com sign-in URLs (temporary)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I .github/scripts/probe_nature.py
+
   reader-js:
     name: Reader JS (Chromium)
     runs-on: ubuntu-latest
