@@ -124,7 +124,8 @@ struct AmbientBackdrop: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear {
-            guard !reduceMotion else { return }
+            // Static under Reduce Motion, and during UI tests (endless animations slow XCUITest snapshots).
+            guard !reduceMotion, !ProcessInfo.processInfo.arguments.contains("-MarginUITesting") else { return }
             withAnimation(.linear(duration: 50).repeatForever(autoreverses: false)) { rotate = true }
         }
     }
