@@ -31,6 +31,7 @@ struct AccountView: View {
                     Button(session.cookieCount > 0 ? "Sign in again" : "Sign in to nature.com", systemImage: "person.badge.key") {
                         showSignIn = true
                     }
+                    .accessibilityIdentifier("account.signIn")
                     Button("Renew session now", systemImage: "arrow.triangle.2.circlepath") {
                         Task { await session.refreshNow() }
                     }

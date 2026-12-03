@@ -88,7 +88,7 @@ final class MarginUITests: XCTestCase {
         XCTAssertTrue(app.tabBars.buttons["Account"].waitForExistence(timeout: 20))
         app.tabBars.buttons["Account"].tap()
 
-        let signIn = app.buttons["Sign in to nature.com"].exists ? app.buttons["Sign in to nature.com"] : app.buttons["Sign in again"]
+        let signIn = app.buttons["account.signIn"]
         XCTAssertTrue(signIn.waitForExistence(timeout: 10))
         signIn.tap()
         let web = app.webViews.firstMatch
