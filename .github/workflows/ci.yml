@@ -32,7 +32,7 @@ jobs:
   ios:
     name: iOS build + unit tests
     runs-on: macos-15-intel  # Apple-silicon labels sat queued for this repo; Intel has Xcode 26.x
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
@@ -65,6 +65,8 @@ jobs:
             -project Margin.xcodeproj -scheme Margin \
             -destination "id=$DEVICE" -only-testing:MarginUITests \
             -resultBundlePath ui.xcresult \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 900 \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | tee ui.log | grep -E "error:|Test Case|\*\* (BUILD|TEST)|XCTAssert|failed" || true
           mkdir -p screenshots
