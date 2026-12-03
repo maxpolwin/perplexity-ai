@@ -4,8 +4,10 @@ import Foundation
 /// turn user input (link or DOI) into an article URL.
 enum NatureLink {
     static let home = URL(string: "https://www.nature.com/")!
-    /// "My account" page. Redirects to the Springer Nature sign-in when signed out.
-    static let account = URL(string: "https://www.nature.com/nams/svc/myaccount")!
+    /// Springer Nature sign-in (the target of nature.com's "Log in" link). After signing in,
+    /// the user returns to the nature.com home page. Verified 2026-12: lands on
+    /// idp-personal-authenticator.springernature.com ("Springer Nature account - log in or register").
+    static let signIn = URL(string: "https://idp.nature.com/auth/personal/springernature?redirect_uri=https%3A%2F%2Fwww.nature.com%2F")!
 
     /// Domains whose cookies make up the nature.com session (personal account,
     /// Springer Nature ID and the common institutional federation hub).

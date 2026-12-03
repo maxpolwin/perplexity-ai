@@ -101,12 +101,18 @@ final class SessionKeeper {
         }
         cookieCount = CookieVault.save(CookieVault.merge(current, with: result.cookies))
         lastRefresh = Date()
-        setAccountState(result.state)
+        if result.state != .unknown { setAccountState(result.state) }
     }
 
     func noteFullTextAccess() {
         lastFullText = Date()
         if accountState == .signedOut { setAccountState(.unknown) }
+    }
+
+    /// Called when a sign-in form was submitted and the flow returned to nature.com.
+    func noteSignedIn() {
+        Log.session.info("Sign-in flow completed")
+        setAccountState(.signedIn)
     }
 
     private func setAccountState(_ s: AccountState) {
@@ -152,7 +158,9 @@ final class SessionKeeper {
         CookieVault.save(CookieVault.merge(current, with: result.cookies))
         await MainActor.run {
             UserDefaults.standard.set(Date(), forKey: "session.lastRefresh")
-            UserDefaults.standard.set(result.state.rawValue, forKey: "session.accountState")
+            if result.state != .unknown {
+                UserDefaults.standard.set(result.state.rawValue, forKey: "session.accountState")
+            }
         }
         Log.session.info("Background keep-alive done (\(result.state.rawValue, privacy: .public))")
     }
@@ -162,8 +170,9 @@ final class SessionKeeper {
         var state: AccountState
     }
 
-    /// Requests the account page with the given cookies in a private, in-memory
-    /// cookie jar and returns the jar afterwards (including cookies set on redirects).
+    /// Requests the nature.com home page with the given cookies in a private, in-memory
+    /// cookie jar and returns the jar afterwards. Every nature.com page passes through
+    /// idp.nature.com/authorize (cookie flow), which renews the session cookies.
     nonisolated static func ping(with cookies: [StoredCookie]) async -> PingResult? {
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieAcceptPolicy = .always
@@ -175,7 +184,7 @@ final class SessionKeeper {
         let session = URLSession(configuration: config)
         defer { session.finishTasksAndInvalidate() }
 
-        var request = URLRequest(url: NatureLink.account)
+        var request = URLRequest(url: NatureLink.home)
         request.setValue(WebConfig.userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("text/html", forHTTPHeaderField: "Accept")
         do {
@@ -191,16 +200,17 @@ final class SessionKeeper {
         }
     }
 
-    /// Heuristic: the account page bounces to a sign-in page when the session is gone.
+    /// Heuristic: a request that ends on a sign-in page means the session is gone.
+    /// Ending on an ordinary nature.com page proves nothing (it is public), so that is
+    /// `.unknown`; "signed in" comes from a completed sign-in flow instead.
     nonisolated static func accountState(for url: URL?, status: Int) -> AccountState {
         guard let url, (200..<400).contains(status) else { return .unknown }
         let host = url.host?.lowercased() ?? ""
         let path = url.path.lowercased()
-        let looksLikeLogin = host.hasPrefix("idp.") || path.contains("login") || path.contains("signin")
-            || path.contains("authorize") || path.contains("/auth/")
-        if looksLikeLogin { return .signedOut }
-        if NatureLink.host(host, isWithin: ["nature.com"]) { return .signedIn }
-        return .unknown
+        let looksLikeLogin = host.hasPrefix("idp.") || host.hasPrefix("idp-") || path.contains("login")
+            || path.contains("signin") || path.contains("authorize") || path.contains("/auth/")
+            || path.contains("/gateway")
+        return looksLikeLogin ? .signedOut : .unknown
     }
 }
 

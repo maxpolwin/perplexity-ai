@@ -28,7 +28,7 @@ In Xcode, open **Signing & Capabilities** and select your team. If you need a di
 
 ## Using it
 
-1. **Account → Sign in to nature.com.** Sign in with your Springer Nature account or through your institution, then tap **Done**. The session is captured and checked.
+1. **Account → Sign in to nature.com.** This opens the Springer Nature sign-in page. Sign in with your Springer Nature account or through your institution, then tap **Done**. The session is saved to the Keychain and restored at every launch.
 2. **Latest** lists new articles. Use the filter button to choose journals.
 3. In an article: select text to highlight, tap a highlight to recolour, annotate or delete it. **Aa** sets typography. The bookmark saves the article to the Library.
 
@@ -57,7 +57,7 @@ Margin/
     vendor/katex  KaTeX 0.19.1 (MIT) for equations
 ```
 
-**Session handling.** WebKit keeps persistent cookies, but it discards session-only cookies when the process ends. That is the usual reason an app forgets a login. `SessionKeeper` mirrors every nature.com / Springer Nature / OpenAthens cookie into a Keychain item (`AfterFirstUnlockThisDeviceOnly`, never synced). It writes them back into WebKit before anything loads. A keep-alive request to the account page renews sliding sessions and captures refreshed cookies. The same request also tells whether you are still signed in (a redirect to the sign-in page means you are not).
+**Session handling.** WebKit keeps persistent cookies, but it discards session-only cookies when the process ends. That is the usual reason an app forgets a login. `SessionKeeper` mirrors every nature.com / Springer Nature / OpenAthens cookie into a Keychain item (`AfterFirstUnlockThisDeviceOnly`, never synced). It writes them back into WebKit before anything loads. A keep-alive request to the nature.com home page passes through nature.com's identity service (`idp.nature.com`), which renews sliding sessions; the refreshed cookies are captured. The app marks you "Signed in" once a sign-in form was submitted and the flow returned to nature.com. If an article comes back as *Abstract only*, the session has ended.
 
 **Security notes**
 
@@ -80,7 +80,7 @@ Margin/
 npm install --no-save playwright && npx playwright install chromium
 node --test Tests/js/reader.test.mjs
 
-# Swift unit tests (URL rules, cookie vault, feed parser, JS bridge)
+# Swift unit tests (URL rules, cookie vault incl. Keychain round-trip, feed parser, JS bridge, speech)
 xcodebuild test -project Margin.xcodeproj -scheme Margin -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 

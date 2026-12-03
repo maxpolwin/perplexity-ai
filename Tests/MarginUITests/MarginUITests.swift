@@ -93,7 +93,10 @@ final class MarginUITests: XCTestCase {
         signIn.tap()
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 20))
-        sleep(15)
+        // The sheet title shows the page host: the Springer Nature sign-in service.
+        let host = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "springernature.com")).firstMatch
+        XCTAssertTrue(host.waitForExistence(timeout: 45), "Sign-in sheet did not reach the Springer Nature sign-in page")
+        sleep(5)
         let texts = web.staticTexts.allElementsBoundByIndex.prefix(25).map(\.label).filter { !$0.isEmpty }
         print("SIGNIN-PAGE: \(texts.joined(separator: " | "))")
         shot("10-sign-in")

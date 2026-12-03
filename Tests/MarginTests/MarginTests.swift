@@ -92,7 +92,9 @@ final class CookieVaultTests: XCTestCase {
 
     @MainActor
     func testAccountStateHeuristic() {
-        XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://www.nature.com/nams/svc/myaccount"), status: 200), .signedIn)
+        // A public nature.com page proves nothing about the account.
+        XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://www.nature.com/"), status: 200), .unknown)
+        XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://idp-personal-authenticator.springernature.com/gateway?x"), status: 200), .signedOut)
         XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://idp.springernature.com/authorize?x"), status: 200), .signedOut)
         XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://www.nature.com/login"), status: 200), .signedOut)
         XCTAssertEqual(SessionKeeper.accountState(for: URL(string: "https://www.nature.com/"), status: 503), .unknown)

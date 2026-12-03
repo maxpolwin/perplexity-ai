@@ -11,6 +11,8 @@ final class BrowserState {
     var isLoading = false
     var progress = 0.0
     var canGoBack = false
+    /// A form was submitted on a non-nature.com page (Springer Nature ID, institution IdP).
+    var submittedSignInForm = false
     @ObservationIgnored weak var webView: WKWebView?
 
     var isArticle: Bool { url.map(NatureLink.isArticle) ?? false }
@@ -77,6 +79,10 @@ struct NatureWebView: UIViewRepresentable {
                 Log.web.debug("Blocked scheme \(scheme, privacy: .public)")
                 return .cancel
             }
+            if navigationAction.navigationType == .formSubmitted,
+               let page = webView.url?.host, !NatureLink.host(page, isWithin: ["nature.com"]) || page.hasPrefix("idp.") {
+                parent.state.submittedSignInForm = true
+            }
             if let onArticle = parent.onArticle,
                navigationAction.navigationType == .linkActivated,
                navigationAction.targetFrame?.isMainFrame != false,
@@ -116,7 +122,7 @@ struct SignInSheet: View {
 
     var body: some View {
         NavigationStack {
-            NatureWebView(start: NatureLink.account, state: state)
+            NatureWebView(start: NatureLink.signIn, state: state)
                 .ignoresSafeArea(edges: .bottom)
                 .overlay(alignment: .top) {
                     if state.isLoading {
@@ -143,5 +149,12 @@ struct SignInSheet: View {
                 }
         }
         .interactiveDismissDisabled(state.isLoading)
+        .onChange(of: state.url) { _, url in
+            // Back on a regular nature.com page after submitting a sign-in form: signed in.
+            guard state.submittedSignInForm, let host = url?.host?.lowercased(),
+                  NatureLink.host(host, isWithin: ["nature.com"]), !host.hasPrefix("idp.") else { return }
+            session.noteSignedIn()
+            Task { await session.snapshot() }
+        }
     }
 }
